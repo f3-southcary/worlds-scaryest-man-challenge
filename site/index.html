@@ -6,28 +6,49 @@
 <meta name="theme-color" content="#0a1a33">
 <title>World's SCaryest Man - Results</title>
 <meta name="description" content="Leaderboard and individual results for the World's SCaryest Man challenge.">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" type="image/webp" href="img/logo.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="chrome.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top"><div class="in">
-  <div class="brand">
-    <div class="logo">
-      <img src="https://f3southcary.com/stats/img/logo.webp" alt="F3 South Cary" onerror="this.remove()">
-      <div><h1 id="title">World's SCaryest Man</h1><div class="sub" id="updated">Loading...</div></div>
-    </div>
-    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
-      <a class="btn" id="logBtn" href="log.html">Log an achievement</a>
-      <a class="region" href="https://f3southcary.com/stats/">&larr; Region stats</a>
-    </div>
+<header class="site-header">
+  <div class="site-wrap">
+    <a class="site-brand" href="https://f3southcary.com/"><img src="img/logo.webp" alt="" width="42" height="42"><span>F3 South Cary</span></a>
+    <button class="site-nav-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="site-nav" id="site-nav" aria-label="F3 South Cary">
+      <a href="https://f3southcary.com/new.html">New? Start Here</a>
+      <div class="nav-group">
+        <button class="nav-drop" type="button" aria-expanded="false" aria-controls="nav-workouts">Workouts <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="nav-menu" id="nav-workouts"><a href="https://f3southcary.com/workouts.html">Schedule</a><a href="https://f3southcary.com/q/">Q Sheet</a></div>
+      </div>
+      <a href="https://f3southcary.com/about.html">About F3</a>
+      <a href="https://f3southcary.com/service.html">Service</a>
+      <a href="https://f3southcary.com/neighbors.html">Neighbors</a>
+      <a href="https://f3southcary.com/stats/">Stats</a>
+      <a href="https://f3southcary.com/contact.html">Contact</a>
+      <a class="site-btn" href="https://f3southcary.com/workouts.html">Find a Workout</a>
+    </nav>
   </div>
-  <div class="tabs" role="tablist">
+</header>
+
+<div class="tabs-bar"><div class="tabs-inner">
+  <nav class="tabs" role="tablist" aria-label="Results">
     <button role="tab" id="t-lb" aria-selected="true" aria-controls="p-lb">Leaderboard</button>
     <button role="tab" id="t-card" aria-selected="false" aria-controls="p-card">Individual results</button>
     <button role="tab" id="t-ch" aria-selected="false" aria-controls="p-ch">Challenges</button>
-  </div>
-</div></header>
+  </nav>
+  <button class="icon-btn" id="theme-toggle" type="button" title="Theme"></button>
+</div></div>
 
 <main class="wrap">
+  <div class="page-head">
+    <div><h1 class="page-title" id="title">World's SCaryest Man</h1><p class="page-sub" id="updated">Loading...</p></div>
+    <a class="btn" id="logBtn" href="log.html">Log an achievement</a>
+  </div>
   <div id="err" class="alert bad" hidden></div>
   <section class="panel on" id="p-lb" role="tabpanel" aria-labelledby="t-lb">
     <div class="tiles" id="tiles"></div>
@@ -36,7 +57,7 @@
     <div class="grid" id="lcGrid"></div>
     <h2>Leaderboard</h2>
     <p class="note" id="lbNote"></p>
-    <div class="card"><ol class="lb" id="lb"></ol></div>
+    <div class="card lbcard"><div class="lbhead"><span class="r">#</span><span>PAX</span><span class="r">Points</span><span class="r hd-behind">Behind</span></div><ol class="lb" id="lb"></ol></div>
   </section>
   <section class="panel" id="p-card" role="tabpanel" aria-labelledby="t-card">
     <div class="hero">
@@ -56,7 +77,22 @@
     <div class="tblwrap"><table class="tbl"><thead><tr id="chHead"></tr></thead><tbody id="chBody"></tbody></table></div>
   </section>
 </main>
-<footer class="site" id="foot"></footer>
+<footer class="footer fresh"><span id="freshness"></span></footer>
+<footer class="site-footer">
+  <div class="site-wrap">
+    <div class="site-footer-grid">
+      <div class="site-footer-brand">
+        <a class="site-brand" href="https://f3southcary.com/"><img src="img/logo.webp" alt="" width="42" height="42"><span>F3 South Cary</span></a>
+        <p>Free, peer-led workouts for men in Cary, NC. Part of <a href="https://f3nation.com" target="_blank" rel="noopener">F3 Nation</a>.</p>
+      </div>
+      <div><h4>Get started</h4><ul><li><a href="https://f3southcary.com/new.html">New? Start Here</a></li><li><a href="https://f3southcary.com/workouts.html">Workout Schedule</a></li><li><a href="https://f3southcary.com/workouts.html#map">Map</a></li></ul></div>
+      <div><h4>Learn</h4><ul><li><a href="https://f3southcary.com/about.html">About F3</a></li><li><a href="https://f3southcary.com/service.html">Community Service</a></li><li><a href="https://f3southcary.com/neighbors.html">Neighboring Regions</a></li><li><a href="https://f3southcary.com/new.html#lingo">F3 Lingo</a></li></ul></div>
+      <div><h4>Connect</h4><ul><li><a href="https://f3southcary.com/contact.html">Contact us</a></li><li><a href="https://f3southcary.com/stats/">Region stats</a></li><li><a href="index.html">World's SCaryest Man</a></li><li><a href="https://pax-vault.f3nation.com" target="_blank" rel="noopener">PAX Vault</a></li></ul></div>
+    </div>
+    <div class="site-footer-bottom"><span>&copy; <span id="year"></span> F3 South Cary</span><span>Participate at your own risk. Consult a physician before beginning any exercise program.</span></div>
+  </div>
+</footer>
+
 
 <script src="config.js"></script>
 <script src="common.js"></script>
@@ -94,10 +130,11 @@
     lb.append(h("li", { onclick: () => openCard(p.name) },
       h("div", { class: "rk", text: p.rank }),
       h("div", {},
-        h("div", { class: "nm" }, p.name, p.rank > 1 ? h("span", { class: "gap", text: "-" + fmt(leader - p.points) }) : null),
+        h("div", { class: "nm", text: p.name }),
         h("div", { class: "bar" }, h("i", { style: "width:" + (leader ? (100 * p.points / leader).toFixed(1) : 0) + "%" }))),
       h("div", {}, h("div", { class: "pts", text: fmt(p.points) }),
-        (p.bonus_points || p.adjustment_points) ? h("span", { class: "split", text: fmt(p.base_points) + (p.bonus_points ? " + " + fmt(p.bonus_points) + " bonus" : "") + (p.adjustment_points ? (p.adjustment_points < 0 ? " - " : " + ") + fmt(Math.abs(p.adjustment_points)) + (p.adjustment_points < 0 ? " penalty" : " adj.") : "") }) : null)));
+        (p.bonus_points || p.adjustment_points) ? h("span", { class: "split", text: fmt(p.base_points) + (p.bonus_points ? " + " + fmt(p.bonus_points) + " bonus" : "") + (p.adjustment_points ? (p.adjustment_points < 0 ? " - " : " + ") + fmt(Math.abs(p.adjustment_points)) + (p.adjustment_points < 0 ? " penalty" : " adj.") : "") }) : null),
+      h("div", { class: "behind", text: p.rank > 1 ? "-" + fmt(leader - p.points) : "" })));
   });
 
   // ---------------------------------------------------------------- individual results
@@ -329,7 +366,7 @@
 
   // ---------------------------------------------------------------- start
   $("logBtn").href = "log.html";
-  SC.footer($("foot"));
+  SC.chrome();
   const saved = store("sc_pax");
   if (saved && byName[saved]) { who.value = saved; }
   render(who.value);
