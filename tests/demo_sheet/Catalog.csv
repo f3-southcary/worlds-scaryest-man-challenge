@@ -112,3 +112,5 @@ A110,Sign the flag for the Crazy Eights Ocho Challenge,SCaryest,Beast Mode,75,Ma
 A111,Take a CPR class,SCaryest,Serve,50,Manual,2027-01-01,2027-12-31,TRUE,,,
 A112,Organize a fundraiser for the charity of your choice,SCaryest,Serve,100,Manual,2027-01-01,2027-12-31,TRUE,,,
 A113,Attend an HOA or Town Council Meeting and post about it on Slack,SCaryest,Serve,75,Manual,2027-01-01,2027-12-31,TRUE,,,
+A114,Weekly Networker (post with 25 or more different pax in one Mon-Sun week),SCaryer,SCaryness,30,Auto,2027-01-01,2027-12-31,TRUE,networker,period=week; n=25,Counts every different other pax at any workout you attended that week. Lands on the workout where you reach 25. Placeholder points
+A115,Monthly Networker (post with 75 or more different pax in one calendar month),SCaryest,SCaryness,75,Auto,2027-01-01,2027-12-31,TRUE,networker,period=month; n=75,"Same, over a calendar month. Placeholder points"

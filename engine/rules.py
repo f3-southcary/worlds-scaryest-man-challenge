@@ -20,6 +20,9 @@ RULE_TYPES = {
     "n_in_day": "n workouts in a single day. Params: n, role, ao/aos (optional)",
     "week_pack": "n workouts in one Monday-Sunday week (two on one day count twice); lands on the last workout of that week. Params: n, role, ao/aos (optional)",
     "distinct_ao": "n different AOs within `days` days. Params: n, days, role",
+    "networker": "Post with n or more different OTHER pax within one period (every pax who was at any workout you attended). "
+                 "Params: n (default 25), period=week|month (Mon-Sun week or calendar month), role, ao/aos (optional), "
+                 "land=cross (the workout where you reach n; default) or land=last (your last workout of the period)",
 }
 
 WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
@@ -166,7 +169,44 @@ def rule_month_112(att, p, start, end):
     return out
 
 
+def rule_networker(att, p, start, end):
+    """Unique OTHER pax you have posted with inside one week or month. Everyone at an event you attended
+    counts (whatever their role); `role` only decides which of YOUR workouts count. Counted per period."""
+    n = int(p.get("n", 25))
+    period = str(p.get("period", "week")).strip().lower()
+    if period not in ("week", "month"):
+        raise ValueError("period must be week or month")
+    land = str(p.get("land", "cross")).strip().lower()
+    everyone = _ao_filter(att, p)
+    people_at = {ev: set(g) for ev, g in everyone.groupby("event_id")["pax"]}
+    mine = _role_filter(everyone, p.get("role", "any")).sort_values(["date", "event_id"])
+
+    def bucket(d):
+        return d - dt.timedelta(days=d.weekday()) if period == "week" else (d.year, d.month)
+
+    out = []
+    for pax, g in mine.groupby("pax"):
+        seen, cur, done, last = set(), None, False, None
+        for r in g.itertuples():
+            b = bucket(r.date)
+            if b != cur:
+                if land == "last" and done:
+                    out.append((pax, last.date, last.key))
+                seen, cur, done = set(), b, False
+            seen |= people_at.get(r.event_id, set())
+            seen.discard(pax)
+            last = r
+            if not done and len(seen) >= n:
+                done = True
+                if land != "last":
+                    out.append((pax, r.date, r.key))
+        if land == "last" and done:
+            out.append((pax, last.date, last.key))
+    return out
+
+
 REGISTRY = {
+    "networker": rule_networker,
     "event": rule_event,
     "month_112": rule_month_112,
     "n_in_day": rule_n_in_day,

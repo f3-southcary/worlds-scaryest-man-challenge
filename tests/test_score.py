@@ -325,6 +325,37 @@ class EmptyWindows(unittest.TestCase):
         self.assertEqual([p["name"] for p in out["pax"]], ["A"])
 
 
+class Networker(unittest.TestCase):
+    # X goes Mon (with P1-P3), Wed (with P3-P5, P3 repeats) and Sat (with P6-P7). In total 7 different others.
+    ROWS = ([("X", "2027-03-01", "e1", "A", 0)] + [(f"P{i}", "2027-03-01", "e1", "A", 0) for i in (1, 2, 3)] +
+            [("X", "2027-03-03", "e2", "A", 0)] + [(f"P{i}", "2027-03-03", "e2", "A", 0) for i in (3, 4, 5)] +
+            [("X", "2027-03-06", "e3", "B", 1)] + [(f"P{i}", "2027-03-06", "e3", "B", 0) for i in (6, 7)] +
+            # next week X is alone with just two others
+            [("X", "2027-03-08", "e4", "A", 0), ("P1", "2027-03-08", "e4", "A", 0), ("P2", "2027-03-08", "e4", "A", 0)])
+
+    def _run(self, params):
+        c = cat(dict(id="N1", points=10, rule_type="networker", rule_params=params))
+        res, _ = run(att_frame(self.ROWS), tabs(c))
+        return res
+
+    def test_week_counts_unique_others_and_lands_where_the_threshold_is_crossed(self):
+        res = self._run("period=week; n=7")
+        self.assertEqual(placed(res["X"]), {"N1": "2027-03-06"})                      # 3 + 2 new + 2 new = 7 on Saturday
+        self.assertNotIn("P1", res)                                                    # P1 only ever met 3-4 people
+        self.assertEqual(placed(self._run("period=week; n=5")["X"]), {"N1": "2027-03-03"})
+        self.assertNotIn("X", self._run("period=week; n=8"))                           # 7 others, not 8
+
+    def test_month_spans_weeks_and_land_last(self):
+        res = self._run("period=month; n=7; land=last")
+        self.assertEqual(placed(res["X"]), {"N1": "2027-03-08"})                       # the last workout of the month
+        self.assertEqual(placed(self._run("period=month; n=7")["X"]), {"N1": "2027-03-06"})
+
+    def test_role_only_limits_your_own_workouts(self):
+        res = self._run("period=week; n=2; role=q")                                    # X Q'd only on Saturday, 2 others there
+        self.assertEqual(placed(res["X"]), {"N1": "2027-03-06"})
+        self.assertNotIn("P6", res)
+
+
 class Exclusions(unittest.TestCase):
     def test_excluded_names_vanish_from_board_form_and_day_counts(self):
         rows = [("F3 South Cary", "2027-02-01", "e1", "AO", 0), ("A", "2027-02-01", "e1", "AO", 0),
