@@ -52,10 +52,13 @@
   <div id="err" class="alert bad" hidden></div>
   <section class="panel on" id="p-lb" role="tabpanel" aria-labelledby="t-lb">
     <div class="tiles" id="tiles"></div>
+    <div class="filters" id="topSeg" style="margin-top:18px"></div>
+    <h2 style="margin-top:6px" id="topTitle">Top 5</h2>
+    <div class="card lbcard"><div class="lbhead"><span class="r">#</span><span>PAX</span><span class="r">Points</span><span class="r hd-behind">Behind</span></div><ol class="lb" id="lbTop"></ol></div>
     <h2>Leaders by tier and category</h2>
-    <div class="filters" id="lcSeg"></div>
+    <div class="filters" id="bySeg"></div>
     <div class="grid" id="lcGrid"></div>
-    <h2>Leaderboard</h2>
+    <h2>PAX on the board</h2>
     <p class="note" id="lbNote"></p>
     <div class="card lbcard"><div class="lbhead"><span class="r">#</span><span>PAX</span><span class="r">Points</span><span class="r hd-behind">Behind</span></div><ol class="lb" id="lb"></ol></div>
   </section>
@@ -125,17 +128,21 @@
   // ---------------------------------------------------------------- leaderboard
   $("lbNote").textContent = P.length + " PAX on the board. Tap a name for their individual results." +
     (D.bonuses_live ? "" : " Completion bonuses switch on " + fmtDate(D.bonuses_start) + ".");
-  const lb = $("lb");
-  P.forEach((p) => {
-    lb.append(h("li", { onclick: () => openCard(p.name) },
+  const lbRow = (p) => h("li", { onclick: () => openCard(p.name) },
       h("div", { class: "rk", text: p.rank }),
       h("div", {},
         h("div", { class: "nm", text: p.name }),
         h("div", { class: "bar" }, h("i", { style: "width:" + (leader ? (100 * p.points / leader).toFixed(1) : 0) + "%" }))),
       h("div", {}, h("div", { class: "pts", text: fmt(p.points) }),
         (p.bonus_points || p.adjustment_points) ? h("span", { class: "split", text: fmt(p.base_points) + (p.bonus_points ? " + " + fmt(p.bonus_points) + " bonus" : "") + (p.adjustment_points ? (p.adjustment_points < 0 ? " - " : " + ") + fmt(Math.abs(p.adjustment_points)) + (p.adjustment_points < 0 ? " penalty" : " adj.") : "") }) : null),
-      h("div", { class: "behind", text: p.rank > 1 ? "-" + fmt(leader - p.points) : "" })));
-  });
+      h("div", { class: "behind", text: p.rank > 1 ? "-" + fmt(leader - p.points) : "" }));
+  P.forEach((p) => $("lb").append(lbRow(p)));
+  let lcBy = "tier", lcTop = 5;
+  const topSeg = $("topSeg"), bySeg = $("bySeg"), lcGrid = $("lcGrid");
+  function drawTop() {
+    $("topTitle").textContent = "Top " + lcTop;
+    $("lbTop").replaceChildren(...P.slice(0, lcTop).map(lbRow));
+  }
 
   // ---------------------------------------------------------------- individual results
   const uniq = (a) => [...new Set(a)];
@@ -303,8 +310,6 @@
     tile(fmt(nDone), "Achievements earned"), tile(D.catalog.length, "Challenges (" + nAuto + " automatic)"));
 
   const PALETTE = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)", "var(--c6)", "var(--c7)", "var(--c8)"];
-  let lcBy = "tier", lcTop = 5;
-  const lcSeg = $("lcSeg"), lcGrid = $("lcGrid");
   function drawLeaders() {
     lcGrid.replaceChildren();
     const field = lcBy === "tier" ? "tier" : "category", values = lcBy === "tier" ? TIERS : CATS;
@@ -322,13 +327,14 @@
         h("div", { class: "v", text: fmt(x.pts) }))));
       lcGrid.append(card);
     });
-    [...lcSeg.querySelectorAll("button")].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === lcBy || b.dataset.f === "top" + lcTop)));
   }
-  [["tier", "By tier"], ["category", "By category"], ["top5", "Top 5"], ["top10", "Top 10"]].forEach(([f, label]) =>
-    lcSeg.append(h("button", { "data-f": f === "top5" ? "top5" : f === "top10" ? "top10" : f, onclick: () => {
-      if (f.startsWith("top")) lcTop = +f.slice(3); else lcBy = f;
-      drawLeaders(); } }, label)));
-  drawLeaders();
+  const sync = () => {
+    [...topSeg.children].forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.f === lcTop)));
+    [...bySeg.children].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === lcBy)));
+  };
+  [[5, "Top 5"], [10, "Top 10"]].forEach(([n, label]) => topSeg.append(h("button", { "data-f": n, onclick: () => { lcTop = n; sync(); drawTop(); drawLeaders(); } }, label)));
+  [["tier", "By tier"], ["category", "By category"]].forEach(([f, label]) => bySeg.append(h("button", { "data-f": f, onclick: () => { lcBy = f; sync(); drawLeaders(); } }, label)));
+  sync(); drawTop(); drawLeaders();
 
   // ---------------------------------------------------------------- challenges (the whole catalog)
   const chRows = D.catalog.map((c) => ({ ...c, kind: c.source === "auto" ? "Automatic" : "Manual" }));
