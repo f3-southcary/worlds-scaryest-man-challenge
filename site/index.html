@@ -3,28 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a1a33">
 <title>World's SCaryest Man - Results</title>
 <meta name="description" content="Leaderboard and individual results for the World's SCaryest Man challenge.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top"><div class="in">
   <div class="brand">
-    <div><h1 id="title">World's SCaryest Man</h1><div class="sub" id="updated">Loading...</div></div>
-    <a class="btn" id="logBtn" href="log.html">Log an achievement</a>
+    <div class="logo">
+      <img src="https://f3southcary.com/stats/img/logo.webp" alt="F3 South Cary" onerror="this.remove()">
+      <div><h1 id="title">World's SCaryest Man</h1><div class="sub" id="updated">Loading...</div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+      <a class="btn" id="logBtn" href="log.html">Log an achievement</a>
+      <a class="region" href="https://f3southcary.com/stats/">&larr; Region stats</a>
+    </div>
   </div>
   <div class="tabs" role="tablist">
     <button role="tab" id="t-lb" aria-selected="true" aria-controls="p-lb">Leaderboard</button>
     <button role="tab" id="t-card" aria-selected="false" aria-controls="p-card">Individual results</button>
+    <button role="tab" id="t-ch" aria-selected="false" aria-controls="p-ch">Challenges</button>
   </div>
 </div></header>
 
 <main class="wrap">
   <div id="err" class="alert bad" hidden></div>
   <section class="panel on" id="p-lb" role="tabpanel" aria-labelledby="t-lb">
+    <div class="tiles" id="tiles"></div>
+    <h2>Leaders by tier and category</h2>
+    <div class="filters" id="lcSeg"></div>
+    <div class="grid" id="lcGrid"></div>
+    <h2>Leaderboard</h2>
     <p class="note" id="lbNote"></p>
-    <ol class="lb" id="lb"></ol>
+    <div class="card"><ol class="lb" id="lb"></ol></div>
   </section>
   <section class="panel" id="p-card" role="tabpanel" aria-labelledby="t-card">
     <div class="hero">
@@ -33,8 +45,18 @@
     </div>
     <div id="cardBody"></div>
   </section>
-  <footer class="page" id="foot"></footer>
+  <section class="panel" id="p-ch" role="tabpanel" aria-labelledby="t-ch">
+    <p class="note" id="chNote"></p>
+    <div class="toolbar">
+      <input type="search" id="chQ" placeholder="Search challenges..." aria-label="Search challenges">
+      <select id="chTier" aria-label="Tier"></select>
+      <select id="chCat" aria-label="Category"></select>
+      <select id="chSrc" aria-label="How it is tracked"><option value="">Automatic and manual</option><option value="auto">Automatic only</option><option value="manual">Manual only</option></select>
+    </div>
+    <div class="tblwrap"><table class="tbl"><thead><tr id="chHead"></tr></thead><tbody id="chBody"></tbody></table></div>
+  </section>
 </main>
+<footer class="site" id="foot"></footer>
 
 <script src="config.js"></script>
 <script src="common.js"></script>
@@ -54,7 +76,7 @@
 
   // ---------------------------------------------------------------- tabs
   function show(tab) {
-    for (const t of ["lb", "card"]) {
+    for (const t of ["lb", "card", "ch"]) {
       $("t-" + t).setAttribute("aria-selected", String(t === tab));
       $("p-" + t).classList.toggle("on", t === tab);
     }
@@ -62,6 +84,7 @@
   }
   $("t-lb").onclick = () => show("lb");
   $("t-card").onclick = () => show("card");
+  $("t-ch").onclick = () => show("ch");
 
   // ---------------------------------------------------------------- leaderboard
   $("lbNote").textContent = P.length + " PAX on the board. Tap a name for their individual results." +
@@ -234,15 +257,85 @@
     body.append(h("p", {}, h("a", { class: "btn", href: "log.html?pax=" + encodeURIComponent(name) }, "Log an achievement")));
   }
 
+  // ---------------------------------------------------------------- leaderboard: tiles + leaders by tier / category
+  const sumBy = (p, field, value) => p.completed.reduce((t, c) => t + (c[field] === value ? c.points : 0), 0);
+  const nDone = P.reduce((t, p) => t + p.completed.length, 0);
+  const nAuto = D.catalog.filter((c) => c.source === "auto").length;
+  const tile = (v, l) => h("div", { class: "tile" }, h("b", { text: v }), h("span", { text: l }));
+  $("tiles").append(tile(P.length, "PAX on the board"), tile(P.length ? fmt(P[0].points) : "0", "Leader's points"),
+    tile(fmt(nDone), "Achievements earned"), tile(D.catalog.length, "Challenges (" + nAuto + " automatic)"));
+
+  const PALETTE = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)", "var(--c6)", "var(--c7)", "var(--c8)"];
+  let lcBy = "tier", lcTop = 5;
+  const lcSeg = $("lcSeg"), lcGrid = $("lcGrid");
+  function drawLeaders() {
+    lcGrid.replaceChildren();
+    const field = lcBy === "tier" ? "tier" : "category", values = lcBy === "tier" ? TIERS : CATS;
+    values.forEach((v, idx) => {
+      const rows = P.map((p) => ({ p, pts: sumBy(p, field, v) })).filter((x) => x.pts > 0)
+        .sort((a, b) => b.pts - a.pts || a.p.name.localeCompare(b.p.name)).slice(0, lcTop);
+      const total = D.catalog.filter((c) => c[field] === v).reduce((t, c) => t + c.points, 0);
+      const max = rows.length ? rows[0].pts : 1;
+      const card = h("div", { class: "card" },
+        h("div", { class: "ch-h" }, h("b", { text: v }), h("span", { text: fmt(total) + " pts available" })));
+      if (!rows.length) card.append(h("p", { class: "note", text: "Nobody has points here yet." }));
+      rows.forEach((x) => card.append(h("div", { class: "hb", title: "Open " + x.p.name, onclick: () => openCard(x.p.name) },
+        h("div", { class: "n", text: x.p.name }),
+        h("div", { class: "t" }, h("i", { style: "width:" + (100 * x.pts / max).toFixed(1) + "%;background:" + PALETTE[idx % PALETTE.length] })),
+        h("div", { class: "v", text: fmt(x.pts) }))));
+      lcGrid.append(card);
+    });
+    [...lcSeg.querySelectorAll("button")].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === lcBy || b.dataset.f === "top" + lcTop)));
+  }
+  [["tier", "By tier"], ["category", "By category"], ["top5", "Top 5"], ["top10", "Top 10"]].forEach(([f, label]) =>
+    lcSeg.append(h("button", { "data-f": f === "top5" ? "top5" : f === "top10" ? "top10" : f, onclick: () => {
+      if (f.startsWith("top")) lcTop = +f.slice(3); else lcBy = f;
+      drawLeaders(); } }, label)));
+  drawLeaders();
+
+  // ---------------------------------------------------------------- challenges (the whole catalog)
+  const chRows = D.catalog.map((c) => ({ ...c, kind: c.source === "auto" ? "Automatic" : "Manual" }));
+  const cols = [["name", "Challenge"], ["tier", "Tier"], ["category", "Category"], ["points", "Points"], ["kind", "Tracked"]];
+  let chSort = "points", chDir = -1;
+  const chTier = $("chTier"), chCat = $("chCat");
+  chTier.append(h("option", { value: "" }, "All tiers"), ...TIERS.map((t) => h("option", { value: t }, t)));
+  chCat.append(h("option", { value: "" }, "All categories"), ...CATS.map((c) => h("option", { value: c }, c)));
+  const chHead = $("chHead");
+  function drawChallenges() {
+    const q = $("chQ").value.trim().toLowerCase(), src = $("chSrc").value;
+    const tierOrder = Object.fromEntries(TIERS.map((t, i) => [t, i]));
+    let items = chRows.filter((r) => (!chTier.value || r.tier === chTier.value) && (!chCat.value || r.category === chCat.value) &&
+      (!src || r.source === src) && (!q || (r.name + " " + r.tier + " " + r.category).toLowerCase().includes(q)));
+    items = items.sort((a, b) => {
+      const k = chSort, av = k === "tier" ? tierOrder[a.tier] : a[k], bv = k === "tier" ? tierOrder[b.tier] : b[k];
+      const c = typeof av === "number" ? av - bv : String(av).localeCompare(String(bv));
+      return (c || a.name.localeCompare(b.name)) * chDir;
+    });
+    chHead.replaceChildren(...cols.map(([k, label]) => h("th", { class: k === "points" ? "num" : "", "aria-sort": chSort === k ? (chDir > 0 ? "ascending" : "descending") : "none",
+      onclick: () => { if (chSort === k) chDir = -chDir; else { chSort = k; chDir = k === "points" ? -1 : 1; } drawChallenges(); } }, label)));
+    const body = $("chBody");
+    body.replaceChildren(...items.map((r) => h("tr", {},
+      h("td", { text: r.name }),
+      h("td", {}, h("span", { class: "chip", text: r.tier })),
+      h("td", {}, h("span", { class: "chip", text: r.category })),
+      h("td", { class: "pts", text: fmt(r.points) }),
+      h("td", {}, h("span", { class: "chip " + (r.source === "auto" ? "auto" : ""), text: r.kind })))));
+    if (!items.length) body.append(h("tr", {}, h("td", { colspan: 5, class: "note", text: "No challenges match those filters." })));
+    const pts = items.reduce((t, r) => t + r.points, 0);
+    $("chNote").textContent = "Showing " + items.length + " of " + chRows.length + " challenges (" + fmt(pts) + " points). Automatic ones are calculated from attendance. Manual ones are logged by the PAX.";
+  }
+  ["chQ", "chTier", "chCat", "chSrc"].forEach((id) => { $(id).addEventListener(id === "chQ" ? "input" : "change", drawChallenges); });
+  drawChallenges();
+
   // ---------------------------------------------------------------- start
   $("logBtn").href = "log.html";
-  $("foot").textContent = "Scores refresh daily, and a few minutes after anyone logs an achievement.";
+  SC.footer($("foot"));
   const saved = store("sc_pax");
   if (saved && byName[saved]) { who.value = saved; }
   render(who.value);
-  const start = location.hash.slice(1) === "card" || (saved && byName[saved] && location.hash.slice(1) === "card") ? "card" : "lb";
+  const start = ["lb", "card", "ch"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "lb";
   show(start);
-  window.addEventListener("hashchange", () => { const t = location.hash.slice(1); if (t === "lb" || t === "card") show(t); });
+  window.addEventListener("hashchange", () => { const t = location.hash.slice(1); if (t === "lb" || t === "card" || t === "ch") show(t); });
 })();
 </script>
 </body>

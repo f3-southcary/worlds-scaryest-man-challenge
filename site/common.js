@@ -32,3 +32,14 @@
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   window.SC = { cfg, loadResults, h, fmt, fmtDate, updated, store };
 })();
+
+// Region-stats style footer (shared by every page)
+SC.footer = function (mount) {
+  const { h } = SC;
+  const col = (title, links) => h("div", {}, h("h4", { text: title }), ...links.map(([t, u]) => h("a", { href: u, text: t })));
+  mount.replaceChildren(h("div", { class: "in" },
+    h("div", { class: "cols" },
+      col("Challenge", [["Leaderboard", "index.html#lb"], ["Individual results", "index.html#card"], ["Challenges", "index.html#ch"], ["Log an achievement", "log.html"]]),
+      col("F3 South Cary", [["Region stats", "https://f3southcary.com/stats/"], ["New? Start here", "https://f3southcary.com/what-to-expect"], ["About F3", "https://f3southcary.com/about"], ["f3southcary.com", "https://f3southcary.com/"]])),
+    h("div", { class: "fine" }, "\u00A9 " + new Date().getFullYear() + " F3 South Cary \u00B7 Scores refresh daily, and a few minutes after anyone logs an achievement. Participate at your own risk. Consult a physician before beginning any exercise program.")));
+};

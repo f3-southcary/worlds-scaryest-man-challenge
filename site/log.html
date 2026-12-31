@@ -3,16 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a1a33">
 <title>World's SCaryest Man - Log an achievement</title>
 <meta name="description" content="Log a manual achievement or choose which achievements count for a crowded workout.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top"><div class="in">
   <div class="brand">
-    <div><h1 id="title">Log an achievement</h1><div class="sub" id="sub">&nbsp;</div></div>
-    <a class="btn ghost" style="color:var(--hero-ink);border-color:#444" href="index.html">&larr; Results</a>
+    <div class="logo">
+      <img src="https://f3southcary.com/stats/img/logo.webp" alt="F3 South Cary" onerror="this.remove()">
+      <div><h1 id="title">Log an achievement</h1><div class="sub" id="sub">&nbsp;</div></div>
+    </div>
+    <a class="btn ghost" style="color:var(--hero-ink);border-color:#ffffff55" href="index.html">&larr; Results</a>
   </div>
   <div class="tabs" role="tablist">
     <button role="tab" id="t-log" aria-selected="true" aria-controls="p-log">Log</button>
@@ -60,6 +63,7 @@
     <div id="picks"></div>
   </section>
 </main>
+<footer class="site" id="foot"></footer>
 
 <script src="config.js"></script>
 <script src="common.js"></script>
@@ -213,6 +217,7 @@
   }
 
   // ---------------------------------------------------------------- start
+  SC.footer(document.getElementById("foot"));
   drawAch(); drawPicks();
   if (location.hash === "#picks") show("picks");
 })();
