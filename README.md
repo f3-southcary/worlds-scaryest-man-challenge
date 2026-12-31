@@ -75,6 +75,7 @@ Never delete a row someone has earned. Set `active` to FALSE instead.
 | 4 Qs in a day | `n_in_day` | `n=4; role=q` |
 | 6 workouts in one Mon-Sun week (two on a day count twice; lands on the last one) | `week_pack` | `n=6` (add `role=q` for Qs only, `group=sixpack` so each 6-pack achievement needs its own week) |
 | Post with n or more different other pax in a week or month (everyone at any workout you attended) | `networker` | `period=week; n=25` or `period=month; n=75` (`role=` limits your own workouts; `land=last` credits your last workout of the period instead of the one where you reach n) |
+| 1-12 style goal in a calendar month, optionally finished by a given day | `month_goal` | `posts=12; q=1; by_day=12` (`n_months=3` for several different months) |
 | 3 different AOs within 7 days | `distinct_ao` | `n=3; days=7` |
 
 `role`: `attend` = posted without Qing, `q` = Qed, `any` = either. `ao_contains=` matches part of a name.

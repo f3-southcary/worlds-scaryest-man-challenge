@@ -106,9 +106,11 @@ def build(seed_path, out_dir, csv_dir):
          "Counts every different other pax at any workout you attended that week. Lands on the workout where you reach 25. Placeholder points"),
         ("Monthly Networker (post with 75 or more different pax in one calendar month)", "SCaryest", 75, "period=month; n=75",
          "Same, over a calendar month. Placeholder points"),
+        ("Complete a 1-12 before the 13th of a month (12 posts and a Q by the 12th)", "SCaryer", 60, "posts=12; q=1; by_day=12",
+         "12 posts and 1 Q between the 1st and the 12th of any one calendar month. Placeholder points"),
     ], len(seed["cols"]) + 1):
         rows.append({"id": f"A{j:03d}", "name": nm, "tier": tier, "category": "SCaryness", "points": pts, "source": "Auto",
-                     "start_date": START, "end_date": END, "active": "TRUE", "rule_type": "networker", "rule_params": params, "notes": note})
+                     "start_date": START, "end_date": END, "active": "TRUE", "rule_type": "networker" if "period" in params else "month_goal", "rule_params": params, "notes": note})
     bonuses = [
         {"id": "B1", "label": "Complete all SCary achievements", "scope": "tier", "match": "SCary", "points": 50, "first_points": 100},
         {"id": "B2", "label": "Complete all SCaryer achievements", "scope": "tier", "match": "SCaryer", "points": 75, "first_points": 150},
@@ -227,6 +229,7 @@ def build(seed_path, out_dir, csv_dir):
         "n_in_day": "n=4; role=q",
         "week_pack": "n=6; role=q",
         "distinct_ao": "n=3; days=7; role=any",
+        "month_goal": "posts=12; q=1; by_day=12      |   add n_months=3 to require three different months",
         "networker": "period=week; n=25      |   period=month; n=75      |   add land=last to credit your last workout of the period",
     }
     for k, v in RULE_TYPES.items():

@@ -325,6 +325,31 @@ class EmptyWindows(unittest.TestCase):
         self.assertEqual([p["name"] for p in out["pax"]], ["A"])
 
 
+class MonthGoal(unittest.TestCase):
+    def test_a_1_12_before_the_13th(self):
+        # Early: 12 posts (one Q) by Mar 12, with a double workout day. Late: 12 posts but the 12th lands on Mar 14.
+        early = [("E", f"2027-03-{d:02d}", f"e{d}", "A", 1 if d == 5 else 0) for d in range(1, 12)] + [("E", "2027-03-11", "e11b", "B", 0)]
+        late = [("L", f"2027-03-{d:02d}", f"l{d}", "A", 1 if d == 2 else 0) for d in range(1, 11)] + \
+               [("L", "2027-03-13", "l13", "A", 0), ("L", "2027-03-14", "l14", "A", 0)]
+        noq = [("N", f"2027-03-{d:02d}", f"n{d}", "A", 0) for d in range(1, 13)]
+        c = cat(dict(id="M1", points=60, rule_type="month_goal", rule_params="posts=12; q=1; by_day=12"))
+        res, _ = run(att_frame(early + late + noq), tabs(c))
+        self.assertEqual(placed(res["E"]), {"M1": "2027-03-11"})
+        self.assertNotIn("L", res)             # finished after the 12th
+        self.assertNotIn("N", res)             # no Q
+        c2 = cat(dict(id="M1", points=60, rule_type="month_goal", rule_params="posts=12; q=1"))
+        res, _ = run(att_frame(early + late), tabs(c2))
+        self.assertIn("L", res)                # without by_day the whole month counts
+
+    def test_n_months(self):
+        rows = []
+        for mo in (3, 4):
+            rows += [("Z", f"2027-0{mo}-{d:02d}", f"z{mo}{d}", "A", 1 if d == 1 else 0) for d in range(1, 13)]
+        c = cat(dict(id="M2", points=60, rule_type="month_goal", rule_params="posts=12; q=1; by_day=12; n_months=2"))
+        res, _ = run(att_frame(rows), tabs(c))
+        self.assertEqual(placed(res["Z"]), {"M2": "2027-04-12"})
+
+
 class Networker(unittest.TestCase):
     # X goes Mon (with P1-P3), Wed (with P3-P5, P3 repeats) and Sat (with P6-P7). In total 7 different others.
     ROWS = ([("X", "2027-03-01", "e1", "A", 0)] + [(f"P{i}", "2027-03-01", "e1", "A", 0) for i in (1, 2, 3)] +

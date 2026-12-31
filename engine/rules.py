@@ -20,6 +20,9 @@ RULE_TYPES = {
     "n_in_day": "n workouts in a single day. Params: n, role, ao/aos (optional)",
     "week_pack": "n workouts in one Monday-Sunday week (two on one day count twice); lands on the last workout of that week. Params: n, role, ao/aos (optional)",
     "distinct_ao": "n different AOs within `days` days. Params: n, days, role",
+    "month_goal": "A 1-12 style month goal: posts and q inside one calendar month, optionally finished by a day of the month. "
+                  "Params: posts (12), q (1), by_day (default: whole month; 12 = finished before the 13th), "
+                  "n_months (default 1: how many different months must qualify), role/ao filters optional",
     "networker": "Post with n or more different OTHER pax within one period (every pax who was at any workout you attended). "
                  "Params: n (default 25), period=week|month (Mon-Sun week or calendar month), role, ao/aos (optional), "
                  "land=cross (the workout where you reach n; default) or land=last (your last workout of the period)",
@@ -169,6 +172,32 @@ def rule_month_112(att, p, start, end):
     return out
 
 
+def rule_month_goal(att, p, start, end):
+    """posts >= `posts` and Qs >= `q` within one calendar month, counting only workouts up to day `by_day`.
+    Lands on the workout that completes the goal in the n_months-th qualifying month."""
+    posts_goal, q_goal = int(p.get("posts", 12)), int(p.get("q", 1))
+    by_day = int(p.get("by_day", 31))
+    n_months = int(p.get("n_months", 1))
+    df = _ao_filter(att, p).sort_values(["date", "event_id"])
+    df = df[_mask(df["date"], lambda d: d.day <= by_day)]
+    out = []
+    for pax, g in df.groupby("pax"):
+        hits, month, posts, qs, done = [], None, 0, 0, False
+        for r in g.itertuples():
+            m = (r.date.year, r.date.month)
+            if m != month:
+                month, posts, qs, done = m, 0, 0, False
+            posts += 1
+            qs += int(r.q)
+            if not done and posts >= posts_goal and qs >= q_goal:
+                done = True
+                hits.append((r.date, r.key))
+        if len(hits) >= n_months:
+            d, k = hits[n_months - 1]
+            out.append((pax, d, k))
+    return out
+
+
 def rule_networker(att, p, start, end):
     """Unique OTHER pax you have posted with inside one week or month. Everyone at an event you attended
     counts (whatever their role); `role` only decides which of YOUR workouts count. Counted per period."""
@@ -206,6 +235,7 @@ def rule_networker(att, p, start, end):
 
 
 REGISTRY = {
+    "month_goal": rule_month_goal,
     "networker": rule_networker,
     "event": rule_event,
     "month_112": rule_month_112,
