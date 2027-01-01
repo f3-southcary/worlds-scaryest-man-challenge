@@ -13,6 +13,10 @@ on:
         description: "Replay a past year with the current Catalog, e.g. 2026 (leave blank for the live season)"
         type: string
         default: ""
+      allow_shrink:
+        description: "Publish even if the Catalog lost more than 30% of its challenges (only after removing them on purpose)"
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -33,6 +37,9 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     env:
       SHEET_ID: ${{ vars.SHEET_ID }}
+      SHEET_GIDS: ${{ vars.SHEET_GIDS }}               # optional; tab ids live in engine/sheet_gids.json for the current sheet
+      PREV_RESULTS_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/results.json
+      ALLOW_SHRINK: ${{ inputs.allow_shrink }}
       SEASON_YEAR: ${{ inputs.season_year || vars.SEASON_YEAR }}   # optional repo variable SEASON_YEAR=2026 keeps automatic runs on the replay; delete it at launch
       ATTENDANCE_URL: ${{ vars.ATTENDANCE_URL }}      # optional, defaults to the stats site parquet
       COL_PAX: ${{ vars.COL_PAX }}                    # optional column-name overrides

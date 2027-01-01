@@ -1,5 +1,6 @@
 """Run:  python3 -I tests/test_score.py     (or: python -m unittest tests.test_score)"""
 import datetime as dt
+import json
 import os
 import sys
 import unittest
@@ -437,3 +438,36 @@ class Ranking(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
+
+
+class GuardsTest(unittest.TestCase):
+    def test_tab_gid_from_file_and_env(self):
+        sid = "1V8CImPOGBNk5l83621s48bnUrieTGS7k1tN09lLpoEk"
+        self.assertEqual(S.tab_gid("Catalog", sid), 1032948751)
+        self.assertIsNone(S.tab_gid("Catalog", "other-sheet"))
+        os.environ["SHEET_GIDS"] = "Catalog=7, Claims=8"
+        try:
+            self.assertEqual(S.tab_gid("Claims", "other-sheet"), 8)
+        finally:
+            del os.environ["SHEET_GIDS"]
+
+    def test_shrink_guard(self):
+        import http.server, threading
+        body = json.dumps({"catalog": [{}] * 100}).encode()
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200); self.end_headers(); self.wfile.write(body)
+            def log_message(self, *a): pass
+        srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        os.environ["PREV_RESULTS_URL"] = f"http://127.0.0.1:{srv.server_port}/r.json"
+        try:
+            S.check_not_shrunk({"catalog": [{}] * 90})                    # small change is fine
+            with self.assertRaises(SystemExit):
+                S.check_not_shrunk({"catalog": [{}] * 20})                # collapse stops the run
+            with self.assertRaises(SystemExit):
+                S.check_not_shrunk({"catalog": []})
+            os.environ["ALLOW_SHRINK"] = "1"
+            S.check_not_shrunk({"catalog": [{}] * 20})                    # explicit override
+        finally:
+            os.environ.pop("PREV_RESULTS_URL", None); os.environ.pop("ALLOW_SHRINK", None); srv.shutdown()

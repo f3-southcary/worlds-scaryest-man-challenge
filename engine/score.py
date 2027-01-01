@@ -85,14 +85,39 @@ def norm_cols(df):
 
 
 # ----------------------------------------------------------------------------- loading
+def tab_gid(name, sheet_id):
+    """Tab id (gid) from the SHEET_GIDS variable ("Catalog=123,Claims=456" or JSON), else engine/sheet_gids.json."""
+    raw = (os.environ.get("SHEET_GIDS") or "").strip()
+    if raw:
+        try:
+            m = json.loads(raw) if raw.startswith("{") else dict(x.strip().split("=", 1) for x in raw.split(",") if "=" in x)
+            if name in m:
+                return int(m[name])
+        except (ValueError, TypeError):
+            print("NOTE: SHEET_GIDS could not be read; ignoring it.")
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sheet_gids.json")
+    try:
+        with open(path) as f:
+            return int(json.load(f).get(sheet_id, {}).get(name))
+    except (OSError, ValueError, TypeError):
+        return None
+
+
 def read_sheet_tab(name, sheet_dir=None, sheet_id=None):
     if sheet_dir:
         path = os.path.join(sheet_dir, f"{name}.csv")
         if not os.path.exists(path):
             return pd.DataFrame()
         return norm_cols(pd.read_csv(path, dtype=str, keep_default_na=False))
-    url = (f"https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&sheet="
-           f"{urllib.parse.quote(name)}")
+    gid = tab_gid(name, sheet_id)
+    if gid is not None:
+        # The export address returns EVERY row. gviz silently leaves out rows hidden by a filter.
+        url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=csv&gid={gid}"
+    else:
+        print(f"NOTE: no tab id known for '{name}', reading it through gviz (rows hidden by a filter would be missed). "
+              "Add it to engine/sheet_gids.json or the SHEET_GIDS variable.")
+        url = (f"https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&sheet="
+               f"{urllib.parse.quote(name)}")
     req = urllib.request.Request(url, headers={"User-Agent": "scaryest-engine"})
     with urllib.request.urlopen(req, timeout=60) as r:
         text = r.read().decode("utf-8", errors="replace")
@@ -593,6 +618,26 @@ def run_check(att, has_ao, raw_cols, tabs, today, season_year=None):
 
 
 # ----------------------------------------------------------------------------- cli
+def check_not_shrunk(out):
+    """Stop (publish nothing) if the catalog collapsed compared with the live site, e.g. a sheet problem."""
+    n = len(out["catalog"])
+    if not n:
+        sys.exit("STOPPED: the new results have no challenges. Nothing was published.")
+    url = os.environ.get("PREV_RESULTS_URL")
+    if not url or os.environ.get("ALLOW_SHRINK") in ("1", "true", "True"):
+        return
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "scaryest-engine"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            prev = len(json.loads(r.read().decode("utf-8")).get("catalog", []))
+    except Exception as exc:  # noqa: BLE001
+        print(f"NOTE: could not read the live results ({exc}); skipping the shrink check.")
+        return
+    if prev >= 10 and n < prev * 0.7:
+        sys.exit(f"STOPPED: the catalog dropped from {prev} to {n} challenges, so nothing was published and the live page is unchanged. "
+                 "If you removed them on purpose, run the workflow again with 'allow_shrink' ticked.")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
@@ -626,6 +671,7 @@ def main():
         run_check(att, has_ao, raw_cols, tabs, today, season_year)
         return
     out, _ = compute(att, has_ao, tabs, today, season_year=season_year)
+    check_not_shrunk(out)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, "w") as f:
         json.dump(out, f, indent=1)
