@@ -35,6 +35,20 @@ import pandas as pd
 from . import rules as R
 
 ATTENDANCE_URL = "https://f3southcary.com/stats/data/attendance.parquet"
+
+
+def attendance_stamp(url):
+    """A fingerprint of the published attendance file (its ETag / Last-Modified / size), or "" if unavailable."""
+    if not str(url).startswith("http"):
+        return ""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "scaryest-engine"})
+        with urllib.request.urlopen(req, timeout=30) as r:      # headers only; the body is not read
+            h = r.headers
+            parts = [h.get("ETag") or "", h.get("Last-Modified") or "", h.get("Content-Length") or ""]
+    except Exception:  # noqa: BLE001
+        return ""
+    return "|".join(parts) if any(parts) else ""
 SHEET_TABS = ["Catalog", "Claims", "Picks", "Overrides", "Adjustments", "Bonuses", "Settings"]
 
 
@@ -561,6 +575,7 @@ def compute(att, has_ao, tabs, today, verbose=False, season_year=None):
         pass
 
     out = {
+        "attendance_stamp": ATT_STAMP,
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "today": today.isoformat(),
         "title": S["title"] + (f" (replay of {season_year})" if season_year else ""),
@@ -618,6 +633,9 @@ def run_check(att, has_ao, raw_cols, tabs, today, season_year=None):
 
 
 # ----------------------------------------------------------------------------- cli
+ATT_STAMP = ""
+
+
 def check_not_shrunk(out):
     """Stop (publish nothing) if the catalog collapsed compared with the live site, e.g. a sheet problem."""
     n = len(out["catalog"])
@@ -652,6 +670,8 @@ def main():
     if not a.sheet_dir and not sheet_id:
         sys.exit("Set SHEET_ID (or pass --sheet-dir).")
     src = a.attendance or os.environ.get("ATTENDANCE_FILE") or os.environ.get("ATTENDANCE_URL") or ATTENDANCE_URL
+    global ATT_STAMP
+    ATT_STAMP = attendance_stamp(src)
     att, has_ao, raw_cols = load_attendance(src)
     tabs = {}
     for t in SHEET_TABS:

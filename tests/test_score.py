@@ -471,3 +471,17 @@ class GuardsTest(unittest.TestCase):
             S.check_not_shrunk({"catalog": [{}] * 20})                    # explicit override
         finally:
             os.environ.pop("PREV_RESULTS_URL", None); os.environ.pop("ALLOW_SHRINK", None); srv.shutdown()
+
+
+class ChangedGateTest(unittest.TestCase):
+    def test_decide(self):
+        from engine.changed import decide
+        self.assertFalse(decide("a|b|1", "a|b|1", False)[0])          # nothing new: skip
+        self.assertTrue(decide("a|b|2", "a|b|1", False)[0])           # new data: run
+        self.assertTrue(decide("a|b|1", "a|b|1", True)[0])            # daily safety net
+        self.assertTrue(decide("", "a|b|1", False)[0])                # no headers: run to be safe
+        self.assertTrue(decide("a|b|1", None, False)[0])              # live page unreadable: run
+        self.assertTrue(decide("a|b|1", "", False)[0])                # live page has no stamp yet: run
+
+    def test_stamp_of_local_path_is_empty(self):
+        self.assertEqual(S.attendance_stamp("tests/demo_attendance.csv"), "")
